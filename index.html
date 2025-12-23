@@ -1,0 +1,1319 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wings of Freedom - Pixel Art Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: 'Press Start 2P', cursive;
+            color: #fff;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            pointer-events: none;
+            font-size: 10px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            background: rgba(0,0,0,0.8);
+            padding: 5px 10px;
+            border: 2px solid #444;
+        }
+
+        .stat-label {
+            width: 50px;
+            color: #aaa;
+        }
+
+        .stat-bar {
+            width: 120px;
+            height: 12px;
+            background: #222;
+            border: 2px solid #555;
+            margin-left: 10px;
+        }
+
+        .stat-fill {
+            height: 100%;
+            transition: width 0.1s;
+        }
+
+        .hp-fill { background: #e53935; }
+        .gas-fill { background: #00bcd4; }
+
+        .score-display {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            padding: 8px 15px;
+            border: 2px solid #ffc107;
+            font-size: 12px;
+            color: #ffc107;
+        }
+
+        .mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            padding: 0 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+        }
+
+        .dpad {
+            width: 130px;
+            height: 130px;
+            position: relative;
+            pointer-events: auto;
+        }
+
+        .dpad-btn {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .dpad-up { top: 0; left: 50%; transform: translateX(-50%); }
+        .dpad-down { bottom: 0; left: 50%; transform: translateX(-50%); }
+        .dpad-left { left: 0; top: 50%; transform: translateY(-50%); }
+        .dpad-right { right: 0; top: 50%; transform: translateY(-50%); }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .action-btn {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: 3px solid;
+            background: rgba(0,0,0,0.6);
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .btn-hook { border-color: #00bcd4; color: #00bcd4; }
+        .btn-attack { border-color: #f44336; color: #f44336; }
+        .btn-jump { border-color: #4caf50; color: #4caf50; }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .overlay.hidden { display: none; }
+
+        .title {
+            font-size: clamp(14px, 4vw, 28px);
+            color: #fff;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 0 #e53935;
+        }
+
+        .subtitle {
+            font-size: clamp(8px, 2vw, 12px);
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        .menu-btn {
+            background: #e53935;
+            border: none;
+            color: #fff;
+            padding: 15px 30px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .menu-btn:hover {
+            background: #ff5722;
+        }
+
+        .controls-box {
+            background: #111;
+            border: 2px solid #333;
+            padding: 15px;
+            font-size: 8px;
+            line-height: 2.5;
+            text-align: left;
+            max-width: 400px;
+        }
+
+        .key {
+            display: inline-block;
+            background: #333;
+            border: 1px solid #666;
+            padding: 2px 6px;
+            margin: 0 3px;
+        }
+
+        .warning {
+            color: #ff5722;
+            margin-top: 15px;
+            font-size: 8px;
+            border: 1px solid #ff5722;
+            padding: 10px;
+            background: rgba(255,87,34,0.1);
+        }
+
+        @media (max-width: 768px), (pointer: coarse) {
+            .mobile-controls { display: flex; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud">
+        <div class="stat-row">
+            <span class="stat-label">HP</span>
+            <div class="stat-bar"><div id="hp-bar" class="stat-fill hp-fill" style="width:100%"></div></div>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">GAS</span>
+            <div class="stat-bar"><div id="gas-bar" class="stat-fill gas-fill" style="width:100%"></div></div>
+        </div>
+    </div>
+
+    <div class="score-display">
+        KILLS: <span id="score">0</span>
+    </div>
+
+    <div class="mobile-controls">
+        <div class="dpad">
+            <div class="dpad-btn dpad-up" id="m-up">▲</div>
+            <div class="dpad-btn dpad-down" id="m-down">▼</div>
+            <div class="dpad-btn dpad-left" id="m-left">◄</div>
+            <div class="dpad-btn dpad-right" id="m-right">►</div>
+        </div>
+        <div class="action-btns">
+            <button class="action-btn btn-hook" id="m-hook">GANCHO</button>
+            <button class="action-btn btn-attack" id="m-attack">CORTAR</button>
+            <button class="action-btn btn-jump" id="m-jump">PULAR</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="start-screen">
+        <div class="title">WINGS OF FREEDOM</div>
+        <div class="subtitle">PIXEL EDITION - ODM GEAR</div>
+        <button class="menu-btn" id="start-btn">INICIAR MISSÃO</button>
+        <div class="controls-box">
+            <div><span class="key">A</span><span class="key">D</span> MOVER</div>
+            <div><span class="key">W</span> ou <span class="key">ESPAÇO</span> PULAR / BOOST</div>
+            <div><span class="key">CLICK DIREITO</span> GANCHO (mira automática no Titan!)</div>
+            <div><span class="key">CLICK ESQUERDO</span> ATAQUE COM LÂMINAS</div>
+            <div class="warning">
+                ⚠ IMPORTANTE: Você PRECISA estar NO AR para matar os Titãs!<br>
+                O gancho mira AUTOMATICAMENTE na cabeça do Titan mais próximo!<br>
+                Acerte a NUCA VERMELHA atrás da cabeça!
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay hidden" id="game-over">
+        <div class="title" style="color:#f44336">GAME OVER</div>
+        <div class="subtitle">Você foi devorado...</div>
+        <div style="font-size:12px;color:#ffc107;margin:20px 0">SCORE: <span id="final-score">0</span></div>
+        <button class="menu-btn" id="restart-btn">TENTAR NOVAMENTE</button>
+    </div>
+</div>
+
+<audio id="bgm" src="attack.mp3" loop preload="auto"></audio>
+
+<script>
+// ===================== ENGINE =====================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let W, H, GROUND_Y;
+const PIXEL = 3;
+
+function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    GROUND_Y = H - 50;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ===================== AUDIO =====================
+let audioCtx;
+function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playSound(type) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const t = audioCtx.currentTime;
+
+    switch(type) {
+        case 'hook':
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(400, t);
+            osc.frequency.exponentialRampToValueAtTime(800, t + 0.1);
+            osc.frequency.exponentialRampToValueAtTime(200, t + 0.2);
+            gain.gain.setValueAtTime(0.15, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.2);
+            osc.start(t); osc.stop(t + 0.2);
+            break;
+        case 'blade':
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(800, t);
+            osc.frequency.exponentialRampToValueAtTime(1500, t + 0.08);
+            gain.gain.setValueAtTime(0.2, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.12);
+            osc.start(t); osc.stop(t + 0.12);
+            break;
+        case 'hit':
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(120, t);
+            osc.frequency.exponentialRampToValueAtTime(40, t + 0.2);
+            gain.gain.setValueAtTime(0.25, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.2);
+            osc.start(t); osc.stop(t + 0.2);
+            break;
+        case 'kill':
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(200, t);
+            osc.frequency.exponentialRampToValueAtTime(600, t + 0.1);
+            osc.frequency.exponentialRampToValueAtTime(100, t + 0.3);
+            gain.gain.setValueAtTime(0.3, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.3);
+            osc.start(t); osc.stop(t + 0.3);
+            break;
+        case 'roar':
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(80, t);
+            osc.frequency.linearRampToValueAtTime(30, t + 0.6);
+            gain.gain.setValueAtTime(0.2, t);
+            gain.gain.linearRampToValueAtTime(0, t + 0.6);
+            osc.start(t); osc.stop(t + 0.6);
+            break;
+        case 'boost':
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300, t);
+            osc.frequency.exponentialRampToValueAtTime(600, t + 0.1);
+            gain.gain.setValueAtTime(0.08, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.1);
+            osc.start(t); osc.stop(t + 0.1);
+            break;
+    }
+}
+
+function playBGM() {
+    const bgm = document.getElementById('bgm');
+    bgm.volume = 0.3;
+    bgm.play().catch(() => {});
+}
+
+// ===================== INPUT =====================
+const input = {
+    left: false, right: false, up: false,
+    jump: false, hook: false, attack: false,
+    mouseX: W/2, mouseY: H/2
+};
+
+document.addEventListener('keydown', e => {
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = true;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = true;
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = true;
+    if (e.code === 'Space') input.jump = true;
+});
+
+document.addEventListener('keyup', e => {
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = false;
+    if (e.code === 'Space') input.jump = false;
+});
+
+canvas.addEventListener('mousemove', e => {
+    input.mouseX = e.clientX;
+    input.mouseY = e.clientY;
+});
+
+canvas.addEventListener('mousedown', e => {
+    e.preventDefault();
+    if (e.button === 0) input.attack = true;
+    if (e.button === 2) input.hook = true;
+});
+
+canvas.addEventListener('mouseup', e => {
+    if (e.button === 0) input.attack = false;
+    if (e.button === 2) input.hook = false;
+});
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// Mobile
+function setupMobileBtn(id, key) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('touchstart', e => { e.preventDefault(); input[key] = true; });
+    el.addEventListener('touchend', e => { e.preventDefault(); input[key] = false; });
+}
+setupMobileBtn('m-up', 'up');
+setupMobileBtn('m-left', 'left');
+setupMobileBtn('m-right', 'right');
+setupMobileBtn('m-jump', 'jump');
+setupMobileBtn('m-hook', 'hook');
+setupMobileBtn('m-attack', 'attack');
+
+// ===================== PIXEL DRAWING =====================
+function drawPixel(x, y, color, size = PIXEL) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.floor(x), Math.floor(y), size, size);
+}
+
+function drawPixelRect(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.floor(x), Math.floor(y), w, h);
+}
+
+function drawSprite(x, y, sprite, scale = 1) {
+    const px = PIXEL * scale;
+    for (let row = 0; row < sprite.length; row++) {
+        for (let col = 0; col < sprite[row].length; col++) {
+            const c = sprite[row][col];
+            if (c) {
+                ctx.fillStyle = c;
+                ctx.fillRect(Math.floor(x + col * px), Math.floor(y + row * px), px, px);
+            }
+        }
+    }
+}
+
+// ===================== SPRITES =====================
+const _ = null;
+const SPRITES = {
+    playerIdle: [
+        [_,_,'#4a3020','#4a3020','#4a3020',_,_],
+        [_,'#4a3020','#ffddbb','#ffddbb','#ffddbb','#4a3020',_],
+        [_,_,'#ffddbb','#227722','#ffddbb',_,_],
+        [_,'#aa0000','#aa0000','#aa0000','#aa0000','#aa0000',_],
+        [_,'#227722','#227722','#227722','#227722','#227722',_],
+        ['#227722','#227722','#555','#227722','#555','#227722','#227722'],
+        [_,'#227722','#555','#227722','#555','#227722',_],
+        [_,_,'#ddd','#227722','#ddd',_,_],
+        [_,_,'#ddd',_,'#ddd',_,_],
+        [_,_,'#442200',_,'#442200',_,_],
+    ],
+    playerAir: [
+        [_,_,'#4a3020','#4a3020','#4a3020',_,_],
+        [_,'#4a3020','#ffddbb','#ffddbb','#ffddbb','#4a3020',_],
+        [_,_,'#ffddbb','#227722','#ffddbb',_,_],
+        ['#aa0000','#aa0000','#aa0000','#aa0000','#aa0000','#aa0000','#aa0000'],
+        ['#227722','#227722','#227722','#227722','#227722','#227722','#227722'],
+        ['#eee','#227722','#555','#227722','#555','#227722','#eee'],
+        [_,_,'#ddd',_,'#ddd',_,_],
+        [_,'#ddd',_,_,_,'#ddd',_],
+        [_,'#442200',_,_,_,'#442200',_],
+    ],
+    blade: [
+        ['#eee','#eee','#eee','#eee','#fff','#fff'],
+    ],
+    titanHead: [
+        [_,'#cca','#cca','#cca','#cca','#cca',_],
+        ['#cca','#cca','#cca','#cca','#cca','#cca','#cca'],
+        ['#cca','#fff','#222','#cca','#fff','#222','#cca'],
+        ['#cca','#cca','#cca','#cca','#cca','#cca','#cca'],
+        ['#cca','#500','#fff','#fff','#fff','#500','#cca'],
+        [_,'#cca','#cca','#cca','#cca','#cca',_],
+    ],
+    titanNape: [
+        ['#f00','#f00','#f00','#f00'],
+        ['#c00','#f00','#f00','#c00'],
+        ['#f00','#f00','#f00','#f00'],
+    ],
+    titanBody: [
+        [_,'#dca','#dca','#dca','#dca',_],
+        ['#dca','#dca','#dca','#dca','#dca','#dca'],
+        ['#dca','#cba','#dca','#dca','#cba','#dca'],
+        ['#dca','#dca','#dca','#dca','#dca','#dca'],
+        ['#dca','#dca','#dca','#dca','#dca','#dca'],
+        [_,'#dca','#dca','#dca','#dca',_],
+    ],
+    titanLeg: [
+        ['#cba','#cba'],
+        ['#cba','#cba'],
+        ['#cba','#cba'],
+        ['#cba','#cba'],
+    ],
+    titanArm: [
+        ['#cba','#cba'],
+        ['#cba','#cba'],
+        ['#cba','#cba'],
+    ],
+};
+
+// ===================== GAME OBJECTS =====================
+let gameActive = false;
+let score = 0;
+let camera = { x: 0, y: 0, shake: 0 };
+let player, titans, particles, buildings;
+
+const WORLD_WIDTH = 8000;
+const GRAVITY = 0.45;
+
+// ===================== PARTICLES =====================
+class Particle {
+    constructor(x, y, color, vx, vy, size = PIXEL * 2) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.vx = vx || (Math.random() - 0.5) * 8;
+        this.vy = vy || (Math.random() - 0.5) * 8;
+        this.life = 1;
+        this.size = size;
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.15;
+        this.life -= 0.025;
+    }
+    draw(camX, camY) {
+        if (this.life <= 0) return;
+        ctx.globalAlpha = this.life;
+        drawPixelRect(this.x - camX, this.y - camY, this.size, this.size, this.color);
+        ctx.globalAlpha = 1;
+    }
+}
+
+// ===================== BUILDINGS =====================
+class Building {
+    constructor(x, w, h) {
+        this.x = x;
+        this.w = w;
+        this.h = h;
+    }
+    getTop() { return GROUND_Y - this.h; }
+    draw(camX) {
+        const sx = this.x - camX;
+        if (sx > W + 50 || sx + this.w < -50) return;
+        
+        drawPixelRect(sx, GROUND_Y - this.h, this.w, this.h, '#151520');
+        
+        for (let wy = GROUND_Y - this.h + 15; wy < GROUND_Y - 15; wy += 20) {
+            for (let wx = sx + 10; wx < sx + this.w - 10; wx += 18) {
+                const lit = Math.random() > 0.85;
+                drawPixelRect(wx, wy, 10, 14, lit ? '#ffcc44' : '#0a0a10');
+            }
+        }
+        
+        drawPixelRect(sx - 3, GROUND_Y - this.h - 6, this.w + 6, 8, '#202030');
+    }
+}
+
+// ===================== PLAYER =====================
+class Player {
+    constructor() {
+        this.x = 300;
+        this.y = GROUND_Y - 30;
+        this.vx = 0;
+        this.vy = 0;
+        this.w = 21;
+        this.h = 30;
+        this.hp = 100;
+        this.gas = 100;
+        this.onGround = true;
+        this.facingRight = true;
+        this.attacking = false;
+        this.attackTimer = 0;
+        this.attackCooldown = 0;
+        this.inAir = false;
+        
+        // Hook system - FIXED
+        this.hook = {
+            active: false,
+            x: 0,
+            y: 0,
+            anchorX: 0,
+            anchorY: 0,
+            pulling: false,
+            maxDuration: 0, // Limite de tempo do gancho
+            targetTitan: null // Titan alvo
+        };
+    }
+
+    // Encontrar o Titan mais próximo
+    findNearestTitan() {
+        let nearest = null;
+        let minDist = Infinity;
+        
+        titans.forEach(t => {
+            if (t.dead) return;
+            const headX = t.x;
+            const headY = t.y - t.getHeight() + (t.scale * 10);
+            const dx = headX - this.x;
+            const dy = headY - this.y;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            
+            // Só considera Titans dentro de um alcance razoável
+            if (dist < 600 && dist < minDist) {
+                minDist = dist;
+                nearest = { titan: t, x: headX, y: headY, dist: dist };
+            }
+        });
+        
+        return nearest;
+    }
+
+    update() {
+        // Basic movement
+        const speed = this.onGround ? 5 : 3;
+        if (input.left) { this.vx -= speed * 0.15; this.facingRight = false; }
+        if (input.right) { this.vx += speed * 0.15; this.facingRight = true; }
+
+        // Jump
+        if ((input.jump || input.up) && this.onGround) {
+            this.vy = -10;
+            this.onGround = false;
+        }
+
+        // Gas boost in air
+        if ((input.up || input.jump) && !this.onGround && this.gas > 0 && !this.hook.active) {
+            this.vy -= 0.5;
+            this.gas -= 0.3;
+            if (Math.random() > 0.5) {
+                particles.push(new Particle(this.x, this.y + 15, '#aaa', (Math.random()-0.5)*3, 3));
+            }
+        }
+
+        // ============ HOOK SYSTEM - MIRA AUTOMÁTICA ============
+        if (input.hook && this.gas >= 1) {
+            if (!this.hook.active) {
+                // Procura o Titan mais próximo
+                const target = this.findNearestTitan();
+                
+                if (target) {
+                    // Lança gancho na cabeça do Titan
+                    this.hook.active = true;
+                    this.hook.pulling = false;
+                    this.hook.anchorX = target.x;
+                    this.hook.anchorY = target.y;
+                    this.hook.x = this.x;
+                    this.hook.y = this.y + 5; // Sai do corpo, não da cabeça
+                    this.hook.targetTitan = target.titan;
+                    this.hook.maxDuration = 120; // Máximo 2 segundos (60fps)
+                    playSound('hook');
+                } else {
+                    // Se não há Titan, não faz nada (ou pode lançar em prédio)
+                    // Por enquanto só funciona com Titans
+                }
+            }
+        } else {
+            // Release hook
+            if (this.hook.active && this.hook.pulling) {
+                // Give momentum boost on release
+                const dx = this.hook.anchorX - this.x;
+                const dy = this.hook.anchorY - this.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                if (dist > 0) {
+                    this.vx += (dx / dist) * 4;
+                    this.vy += (dy / dist) * 2 - 3;
+                }
+            }
+            this.hook.active = false;
+            this.hook.pulling = false;
+            this.hook.targetTitan = null;
+        }
+
+        // Hook mechanics when active
+        if (this.hook.active) {
+            // Atualiza posição do alvo se for um Titan (ele pode se mover)
+            if (this.hook.targetTitan && !this.hook.targetTitan.dead) {
+                const t = this.hook.targetTitan;
+                this.hook.anchorX = t.x;
+                this.hook.anchorY = t.y - t.getHeight() + (t.scale * 10);
+            }
+            
+            // Diminui duração
+            this.hook.maxDuration--;
+            if (this.hook.maxDuration <= 0) {
+                // Tempo esgotado, solta o gancho
+                this.hook.active = false;
+                this.hook.pulling = false;
+                this.hook.targetTitan = null;
+            }
+            
+            const dx = this.hook.anchorX - this.hook.x;
+            const dy = this.hook.anchorY - this.hook.y;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            
+            if (!this.hook.pulling) {
+                // Extend hook towards anchor
+                const hookSpeed = 60;
+                if (dist > hookSpeed) {
+                    this.hook.x += (dx / dist) * hookSpeed;
+                    this.hook.y += (dy / dist) * hookSpeed;
+                } else {
+                    // Hook reached destination
+                    this.hook.x = this.hook.anchorX;
+                    this.hook.y = this.hook.anchorY;
+                    this.hook.pulling = true;
+                }
+            }
+            
+            if (this.hook.pulling) {
+                // Pull player toward hook anchor
+                const pullDx = this.hook.anchorX - this.x;
+                const pullDy = this.hook.anchorY - this.y;
+                const pullDist = Math.sqrt(pullDx*pullDx + pullDy*pullDy);
+                
+                if (pullDist > 40) {
+                    const pullForce = 1.0;
+                    this.vx += (pullDx / pullDist) * pullForce;
+                    this.vy += (pullDy / pullDist) * pullForce;
+                    
+                    // NÃO permite subir infinitamente - limita altura
+                    const minY = 50; // Altura mínima (topo da tela)
+                    if (this.y < minY) {
+                        this.y = minY;
+                        if (this.vy < 0) this.vy = 0;
+                    }
+                    
+                    // Consume gas while pulling
+                    this.gas -= 0.3;
+                    
+                    // Speed particles
+                    if (Math.random() > 0.6) {
+                        particles.push(new Particle(
+                            this.x + (Math.random()-0.5)*10, 
+                            this.y + (Math.random()-0.5)*10, 
+                            '#fff', 
+                            -this.vx * 0.3, 
+                            -this.vy * 0.3,
+                            PIXEL
+                        ));
+                    }
+                }
+                
+                // Auto release if too close to target
+                if (pullDist < 40) {
+                    this.hook.active = false;
+                    this.hook.pulling = false;
+                    this.hook.targetTitan = null;
+                    // Boost ao chegar perto
+                    this.vy = -5;
+                }
+                
+                // Se o Titan morreu, solta
+                if (this.hook.targetTitan && this.hook.targetTitan.dead) {
+                    this.hook.active = false;
+                    this.hook.pulling = false;
+                    this.hook.targetTitan = null;
+                }
+            }
+            
+            // Se acabou o gás, solta
+            if (this.gas <= 0) {
+                this.hook.active = false;
+                this.hook.pulling = false;
+                this.hook.targetTitan = null;
+            }
+        }
+
+        // ============ ATTACK SYSTEM ============
+        if (input.attack && this.attackCooldown <= 0) {
+            this.attacking = true;
+            this.attackTimer = 10;
+            this.attackCooldown = 15;
+            playSound('blade');
+
+            // Check titan hits - ONLY EFFECTIVE IN AIR!
+            this.inAir = !this.onGround;
+            
+            const bladeReach = 50;
+            const bladeX = this.x + (this.facingRight ? bladeReach : -bladeReach);
+            const bladeY = this.y;
+
+            titans.forEach(t => {
+                if (t.dead) return;
+                
+                // Get nape position
+                const napeX = t.x;
+                const napeY = t.getNapeY();
+                const napeW = 25 * t.scale;
+                const napeH = 20 * t.scale;
+                
+                // Check if blade hits nape area
+                const hitNape = Math.abs(bladeX - napeX) < napeW + bladeReach &&
+                               Math.abs(bladeY - napeY) < napeH + 20;
+                
+                if (hitNape) {
+                    // MUST BE IN AIR TO DO REAL DAMAGE!
+                    if (this.inAir) {
+                        // Critical hit - KILL!
+                        t.hp = 0;
+                        t.dead = true;
+                        score++;
+                        document.getElementById('score').textContent = score;
+                        camera.shake = 20;
+                        playSound('kill');
+                        
+                        // Big blood explosion
+                        for (let i = 0; i < 20; i++) {
+                            particles.push(new Particle(
+                                napeX + (Math.random()-0.5)*30, 
+                                napeY + (Math.random()-0.5)*20, 
+                                '#b00',
+                                (Math.random()-0.5)*12,
+                                (Math.random()-0.5)*12 - 3,
+                                PIXEL * 2
+                            ));
+                        }
+                        
+                        // Show kill text
+                        showFloatingText(napeX, napeY - 30, 'KILL!', '#ff0');
+                    } else {
+                        // Ground attack - no effect, show message
+                        showFloatingText(this.x, this.y - 50, 'USE O GANCHO!', '#f55');
+                    }
+                }
+            });
+        }
+
+        if (this.attackTimer > 0) this.attackTimer--;
+        else this.attacking = false;
+        if (this.attackCooldown > 0) this.attackCooldown--;
+
+        // Physics
+        this.vy += GRAVITY;
+        
+        // Air resistance
+        this.vx *= 0.92;
+        if (!this.hook.active) {
+            this.vy *= 0.99;
+        }
+        
+        // Speed limits
+        const maxSpeed = 18;
+        this.vx = Math.max(-maxSpeed, Math.min(maxSpeed, this.vx));
+        this.vy = Math.max(-maxSpeed, Math.min(maxSpeed, this.vy));
+
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // Ground collision
+        if (this.y >= GROUND_Y - this.h/2) {
+            this.y = GROUND_Y - this.h/2;
+            this.vy = 0;
+            this.onGround = true;
+            // Regen gas faster on ground
+            if (this.gas < 100) this.gas += 0.5;
+        } else {
+            this.onGround = false;
+        }
+
+        // Building collision (land on top)
+        buildings.forEach(b => {
+            const top = b.getTop();
+            if (this.x > b.x && this.x < b.x + b.w) {
+                if (this.vy > 0 && this.y + this.h/2 > top && this.y - this.h/2 < top + 10) {
+                    this.y = top - this.h/2;
+                    this.vy = 0;
+                    this.onGround = true;
+                    if (this.gas < 100) this.gas += 0.3;
+                }
+            }
+        });
+
+        // World bounds
+        this.x = Math.max(30, Math.min(WORLD_WIDTH - 30, this.x));
+        this.y = Math.max(30, Math.min(GROUND_Y - this.h/2, this.y)); // Limite de altura também
+
+        // Regen gas slowly in air
+        if (!this.onGround && this.gas < 100 && !this.hook.active) {
+            this.gas += 0.05;
+        }
+
+        // Update HUD
+        document.getElementById('hp-bar').style.width = Math.max(0, this.hp) + '%';
+        document.getElementById('gas-bar').style.width = Math.max(0, this.gas) + '%';
+    }
+
+    draw(camX, camY) {
+        const sx = this.x - camX;
+        const sy = this.y - camY;
+
+        // Draw hook line first - SAI DO CORPO (y + 5)
+        if (this.hook.active) {
+            // Cable
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy + 5); // Do corpo, não da cabeça
+            ctx.lineTo(this.hook.x - camX, this.hook.y - camY);
+            ctx.stroke();
+            
+            // Hook head
+            ctx.fillStyle = '#888';
+            ctx.beginPath();
+            ctx.arc(this.hook.x - camX, this.hook.y - camY, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Indicador de que está preso
+            if (this.hook.pulling) {
+                ctx.strokeStyle = '#0ff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(this.hook.anchorX - camX, this.hook.anchorY - camY, 12 + Math.sin(Date.now()/100)*3, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        ctx.save();
+        
+        // Flip for facing direction
+        if (!this.facingRight) {
+            ctx.translate(sx, 0);
+            ctx.scale(-1, 1);
+            ctx.translate(-sx, 0);
+        }
+
+        // Choose sprite
+        const sprite = this.onGround ? SPRITES.playerIdle : SPRITES.playerAir;
+        const spriteW = sprite[0].length * PIXEL;
+        const spriteH = sprite.length * PIXEL;
+        
+        drawSprite(sx - spriteW/2, sy - spriteH/2 - 5, sprite, 1);
+
+        // Draw blade when attacking
+        if (this.attacking) {
+            const bladeX = this.facingRight ? sx + 10 : sx - 28;
+            const bladeY = sy - 5;
+            drawSprite(bladeX, bladeY, SPRITES.blade, 1);
+            
+            // Slash arc effect
+            ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            const arcX = this.facingRight ? sx + 25 : sx - 25;
+            ctx.arc(arcX, sy, 30, -0.8, 0.8);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+}
+
+// ===================== FLOATING TEXT =====================
+let floatingTexts = [];
+
+function showFloatingText(x, y, text, color) {
+    floatingTexts.push({ x, y, text, color, life: 60, vy: -2 });
+}
+
+function updateFloatingTexts() {
+    floatingTexts.forEach(t => {
+        t.y += t.vy;
+        t.life--;
+    });
+    floatingTexts = floatingTexts.filter(t => t.life > 0);
+}
+
+function drawFloatingTexts(camX, camY) {
+    ctx.font = '12px "Press Start 2P"';
+    ctx.textAlign = 'center';
+    floatingTexts.forEach(t => {
+        ctx.globalAlpha = t.life / 60;
+        ctx.fillStyle = t.color;
+        ctx.fillText(t.text, t.x - camX, t.y - camY);
+    });
+    ctx.globalAlpha = 1;
+}
+
+// ===================== TITAN =====================
+class Titan {
+    constructor(x, size = 'normal') {
+        this.x = x;
+        this.y = GROUND_Y;
+        this.size = size;
+        this.scale = size === 'small' ? 2 : size === 'large' ? 4 : 3;
+        this.hp = 100;
+        this.dead = false;
+        this.deathTimer = 0;
+        this.facingRight = true;
+        this.vx = 0;
+        this.animPhase = Math.random() * Math.PI * 2;
+        this.attackTimer = 0;
+        this.hitFlash = 0;
+    }
+
+    getHeight() {
+        return this.scale * 45;
+    }
+
+    getNapeY() {
+        // Nape is at back of head, high up
+        return this.y - this.getHeight() + (this.scale * 12);
+    }
+    
+    getHeadY() {
+        return this.y - this.getHeight() + (this.scale * 10);
+    }
+
+    update(player) {
+        if (this.dead) {
+            this.deathTimer++;
+            // Steam effect
+            if (this.deathTimer % 6 === 0) {
+                particles.push(new Particle(
+                    this.x + (Math.random()-0.5) * 40 * this.scale/2,
+                    this.y - Math.random() * this.getHeight(),
+                    '#aaa',
+                    (Math.random()-0.5)*2,
+                    -2,
+                    PIXEL * 3
+                ));
+            }
+            return;
+        }
+
+        if (this.hitFlash > 0) this.hitFlash--;
+
+        const dx = player.x - this.x;
+        const dist = Math.abs(dx);
+
+        this.facingRight = dx > 0;
+
+        // AI
+        if (dist < 500) {
+            const speed = 1.5 / this.scale + 0.5;
+            this.vx = Math.sign(dx) * speed;
+
+            if (dist < 70 && this.attackTimer <= 0) {
+                this.attackTimer = 90;
+                playSound('roar');
+                // Delayed attack
+                setTimeout(() => {
+                    if (!this.dead && Math.abs(player.x - this.x) < 100 && player.y > this.y - this.getHeight() - 50) {
+                        player.hp -= 25;
+                        player.vx = Math.sign(player.x - this.x) * 12;
+                        player.vy = -8;
+                        camera.shake = 15;
+                        playSound('hit');
+                    }
+                }, 400);
+            }
+        } else {
+            this.vx *= 0.95;
+        }
+
+        if (this.attackTimer > 0) this.attackTimer--;
+
+        this.x += this.vx;
+        this.animPhase += 0.06;
+
+        // World bounds
+        this.x = Math.max(80, Math.min(WORLD_WIDTH - 80, this.x));
+    }
+
+    draw(camX, camY) {
+        if (this.dead && this.deathTimer > 120) return;
+
+        const sx = this.x - camX;
+        const sy = this.y - camY;
+        const s = this.scale;
+        const h = this.getHeight();
+
+        ctx.save();
+
+        if (this.dead) {
+            ctx.globalAlpha = Math.max(0, 1 - this.deathTimer / 120);
+            ctx.translate(sx, sy);
+            ctx.rotate(this.deathTimer * 0.02);
+            ctx.translate(-sx, -sy);
+        }
+
+        const flash = this.hitFlash > 0 && this.hitFlash % 4 < 2;
+
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 20 * s, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Legs
+        const legWobble = Math.sin(this.animPhase) * 3;
+        drawSprite(sx - 12*s, sy - 16*s + legWobble, SPRITES.titanLeg, s);
+        drawSprite(sx + 4*s, sy - 16*s - legWobble, SPRITES.titanLeg, s);
+
+        // Body
+        if (flash) {
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(sx - 12*s, sy - 40*s, 24*s, 28*s);
+        } else {
+            drawSprite(sx - 12*s, sy - 42*s, SPRITES.titanBody, s);
+        }
+
+        // Arms
+        const armExtend = this.attackTimer > 50 ? 8 : 0;
+        drawSprite(sx - 18*s - armExtend, sy - 38*s, SPRITES.titanArm, s);
+        drawSprite(sx + 12*s + armExtend, sy - 38*s, SPRITES.titanArm, s);
+
+        // Head
+        const headOffX = this.facingRight ? 2 : -2;
+        if (flash) {
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(sx - 14*s + headOffX*s, sy - h, 28*s, 26*s);
+        } else {
+            drawSprite(sx - 14*s + headOffX*s, sy - h, SPRITES.titanHead, s);
+        }
+
+        // NAPE (CRITICAL HIT ZONE) - Always visible and glowing!
+        const napeX = sx - 8*s + (this.facingRight ? -6 : 6) * s;
+        const napeY = sy - h + 24*s;
+        
+        // Glow effect
+        ctx.fillStyle = 'rgba(255,0,0,0.4)';
+        ctx.beginPath();
+        ctx.ellipse(napeX + 8*s, napeY + 5*s, 18*s, 14*s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Nape sprite
+        drawSprite(napeX, napeY, SPRITES.titanNape, s);
+        
+        // Pulsing indicator
+        const pulse = Math.sin(Date.now() / 200) * 0.3 + 0.7;
+        ctx.strokeStyle = `rgba(255,0,0,${pulse})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(napeX + 8*s, napeY + 5*s, 12*s, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+}
+
+// ===================== WORLD GENERATION =====================
+function generateWorld() {
+    buildings = [];
+    for (let x = 300; x < WORLD_WIDTH - 300; x += 200 + Math.random() * 150) {
+        buildings.push(new Building(x, 80 + Math.random() * 80, 150 + Math.random() * 300));
+    }
+}
+
+function drawBackground(camX, camY) {
+    // Sky gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#080810');
+    grad.addColorStop(0.6, '#151525');
+    grad.addColorStop(1, '#252535');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Distant wall
+    ctx.fillStyle = '#101018';
+    ctx.fillRect(0, GROUND_Y - 350 - camY * 0.2, W, 350);
+
+    // Wall details
+    ctx.strokeStyle = '#181825';
+    for (let i = 0; i < W; i += 50) {
+        ctx.beginPath();
+        ctx.moveTo(i, GROUND_Y - 350 - camY * 0.2);
+        ctx.lineTo(i, GROUND_Y - camY * 0.2);
+        ctx.stroke();
+    }
+}
+
+function drawGround(camX, camY) {
+    const gy = GROUND_Y - camY;
+    
+    // Ground fill
+    ctx.fillStyle = '#252520';
+    ctx.fillRect(0, gy, W, H - gy + 50);
+    
+    // Cobblestones
+    ctx.fillStyle = '#1a1a18';
+    for (let x = -camX % 40; x < W; x += 40) {
+        ctx.fillRect(x, gy + 2, 35, 15);
+        ctx.fillRect(x + 20, gy + 20, 35, 15);
+    }
+    
+    // Ground line
+    ctx.fillStyle = '#333';
+    ctx.fillRect(0, gy - 2, W, 4);
+}
+
+// ===================== MAIN GAME =====================
+let lastSpawnTime = 0;
+
+function startGame() {
+    initAudio();
+    playBGM();
+
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('game-over').classList.add('hidden');
+
+    player = new Player();
+    titans = [];
+    particles = [];
+    floatingTexts = [];
+    score = 0;
+    camera = { x: 0, y: 0, shake: 0 };
+    document.getElementById('score').textContent = '0';
+
+    generateWorld();
+
+    // Initial titans
+    titans.push(new Titan(700, 'small'));
+    titans.push(new Titan(1100, 'normal'));
+    titans.push(new Titan(1500, 'large'));
+
+    gameActive = true;
+    lastSpawnTime = Date.now();
+    requestAnimationFrame(gameLoop);
+}
+
+function gameOver() {
+    gameActive = false;
+    document.getElementById('game-over').classList.remove('hidden');
+    document.getElementById('final-score').textContent = score;
+}
+
+function gameLoop() {
+    if (!gameActive) return;
+
+    // Spawn titans
+    const now = Date.now();
+    if (now - lastSpawnTime > 5000 && titans.filter(t => !t.dead).length < 6) {
+        const side = Math.random() > 0.5 ? 1 : -1;
+        const spawnX = player.x + side * (W/2 + 300);
+        if (spawnX > 100 && spawnX < WORLD_WIDTH - 100) {
+            const sizes = ['small', 'normal', 'normal', 'large'];
+            titans.push(new Titan(spawnX, sizes[Math.floor(Math.random() * sizes.length)]));
+            lastSpawnTime = now;
+        }
+    }
+
+    // Update
+    player.update();
+    titans.forEach(t => t.update(player));
+    particles.forEach(p => p.update());
+    particles = particles.filter(p => p.life > 0);
+    titans = titans.filter(t => !t.dead || t.deathTimer < 150);
+    updateFloatingTexts();
+
+    // Camera follow
+    const targetX = player.x - W/2;
+    const targetY = Math.min(0, player.y - H * 0.6);
+    camera.x += (targetX - camera.x) * 0.08;
+    camera.y += (targetY - camera.y) * 0.08;
+    camera.x = Math.max(0, Math.min(WORLD_WIDTH - W, camera.x));
+
+    // Camera shake
+    let sx = 0, sy = 0;
+    if (camera.shake > 0.5) {
+        sx = (Math.random() - 0.5) * camera.shake;
+        sy = (Math.random() - 0.5) * camera.shake;
+        camera.shake *= 0.9;
+    }
+
+    // Render
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    drawBackground(camera.x, camera.y);
+    buildings.forEach(b => b.draw(camera.x));
+    drawGround(camera.x, camera.y);
+
+    titans.forEach(t => t.draw(camera.x, camera.y));
+    player.draw(camera.x, camera.y);
+    particles.forEach(p => p.draw(camera.x, camera.y));
+    drawFloatingTexts(camera.x, camera.y);
+
+    ctx.restore();
+
+    // REMOVIDO: Indicador verde de mira foi completamente removido
+
+    // Check player death
+    if (player.hp <= 0) {
+        gameOver();
+        return;
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+// ===================== EVENT LISTENERS =====================
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('restart-btn').addEventListener('click', () => location.reload());
+document.body.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+</script>
+</body>
+</html>
